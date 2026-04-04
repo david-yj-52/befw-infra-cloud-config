@@ -1,13 +1,22 @@
-name: Build & Push to Nexus
+# .github/workflows/docker-publish.yml
+name: Build & Push to GHCR
 
 on:
   push:
     tags:
       - 'v*'   # v1.0.0 태그 push 시 자동 실행
 
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}  # david-yj-52/befw-infra-cloud-config
+
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write  # GHCR 푸시 권한
 
     steps:
       - name: Checkout
@@ -23,14 +32,32 @@ jobs:
       - name: Maven Build
         run: mvn clean package -DskipTests
 
-      - name: Docker Login (Nexus)
-        run: |
-          echo "${{ secrets.NEXUS_PASSWORD }}" | \
-          docker login ${{ secrets.NEXUS_URL }} \
-          -u ${{ secrets.NEXUS_USERNAME }} --password-stdin
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Docker Build & Push
-        run: |
-          IMAGE=${{ secrets.NEXUS_URL }}/befw-infra-config:${{ github.ref_name }}
-          docker build -t $IMAGE .
-          docker push $IMAGE
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}  # 자동 제공! 별도 설정 불필요
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ env.IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+
+      - name: Build and Push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
