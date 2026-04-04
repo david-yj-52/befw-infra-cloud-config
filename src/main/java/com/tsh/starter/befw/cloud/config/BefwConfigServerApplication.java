@@ -1,4 +1,4 @@
-package com.tsh.starter.befw.cloud;
+package com.tsh.starter.befw.cloud.config;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
