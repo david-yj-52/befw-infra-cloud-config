@@ -3,7 +3,7 @@ name: Build & Push to GHCR
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
     tags:
       - 'v*'   # v1.0.0 태그 push 시 자동 실행
 
